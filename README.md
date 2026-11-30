@@ -1,4 +1,4 @@
-# Owave - Student Consultation Booking System
+# ConsultWave - Student Consultation Booking System
 
 ## Group Members
 | Name | Matric Number |
