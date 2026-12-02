@@ -1,0 +1,96 @@
+<?php
+include 'db.php';
+if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'lecturer') {
+    header("Location: login.php"); exit();
+}
+$uid = $_SESSION['user_id'];
+
+$approved = $conn->query("SELECT COUNT(*) as c FROM bookings b JOIN slots s ON b.slot_id=s.id WHERE s.lecturer_id=$uid AND b.status='Approved'")->fetch_assoc()['c'];
+$pending = $conn->query("SELECT COUNT(*) as c FROM bookings b JOIN slots s ON b.slot_id=s.id WHERE s.lecturer_id=$uid AND b.status='Pending'")->fetch_assoc()['c'];
+$open = $conn->query("SELECT COUNT(*) as c FROM slots WHERE lecturer_id=$uid AND status='Open'")->fetch_assoc()['c'];
+
+$recent = $conn->query("SELECT b.*, s.slot_date, s.start_time, s.end_time, u.full_name as student FROM bookings b JOIN slots s ON b.slot_id=s.id JOIN users u ON b.student_id=u.id WHERE s.lecturer_id=$uid ORDER BY b.id DESC LIMIT 3");
+$next = $conn->query("SELECT b.*, s.slot_date, s.start_time, s.location_or_link, u.full_name as student FROM bookings b JOIN slots s ON b.slot_id=s.id JOIN users u ON b.student_id=u.id WHERE s.lecturer_id=$uid AND b.status='Approved' AND s.slot_date >= CURDATE() ORDER BY s.slot_date ASC LIMIT 1")->fetch_assoc();
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Lecturer Dashboard - CONSULTWAVE</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="dashboard-layout">
+    <div class="sidebar">
+        <div>
+            <div class="brand-logo">CONSULTWAVE <span>CONSULTATION BOOKING SYSTEM</span></div>
+            <div class="nav-section-title">Workspace</div>
+            <div class="nav-links">
+                <a href="lecturer_dashboard.php" class="active">Overview</a>
+                <a href="manage_slots.php">Manage slots</a>
+                <a href="lecturer_requests.php">Requests</a>
+                <a href="upcoming.php">Upcoming</a>
+            </div>
+        </div>
+        <div class="user-profile-box">
+            <strong><?= htmlspecialchars($_SESSION['full_name']) ?></strong>
+            <span>Lecturer</span><br>
+            <a href="logout.php" class="logout-link">Log out</a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="top-header">
+            <div>
+                <div class="role-tag">Lecturer Dashboard</div>
+                <h1>Welcome, <?= htmlspecialchars($_SESSION['full_name']) ?></h1>
+            </div>
+            <a href="manage_slots.php" class="btn-green">+ Create a slot</a>
+        </div>
+
+        <div class="banner-card">
+            <small>Your Academic Time, Simplified</small>
+            <h3>Make room for better guidance.</h3>
+            <p>Share availability, respond to requests, and keep your schedule in view.</p>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card"><small>Upcoming approved</small><h2><?= $approved ?></h2></div>
+            <div class="stat-card"><small>Pending response</small><h2><?= $pending ?></h2></div>
+            <div class="stat-card"><small>Open slots</small><h2><?= $open ?></h2></div>
+        </div>
+
+        <div class="two-col-grid">
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; margin-bottom:12px;">
+                    <h3>Recent requests</h3>
+                    <a href="lecturer_requests.php" style="font-size:12px; color:#694d75;">View all</a>
+                </div>
+                <?php while($r = $recent->fetch_assoc()): ?>
+                <div class="list-item">
+                    <div>
+                        <strong><?= htmlspecialchars($r['title']) ?> (<?= htmlspecialchars($r['student']) ?>)</strong><br>
+                        <small style="color:#7d6b85;"><?= date('D, d M Y', strtotime($r['slot_date'])) ?> • <?= substr($r['start_time'],0,5) ?></small>
+                    </div>
+                    <span class="badge badge-<?= $r['status'] ?>"><?= $r['status'] ?></span>
+                </div>
+                <?php endwhile; ?>
+            </div>
+
+            <div class="card">
+                <h3 style="margin-bottom:12px;">Next consultation</h3>
+                <?php if($next): ?>
+                    <strong><?= htmlspecialchars($next['title']) ?></strong>
+                    <p style="font-size:13px; color:#665d6e; margin:6px 0;">Student: <?= htmlspecialchars($next['student']) ?><br><?= date('D, d M Y', strtotime($next['slot_date'])) ?> • <?= substr($next['start_time'],0,5) ?></p>
+                    <div style="background:#f4f1f7; padding:10px; border-radius:6px; font-size:12px; margin-top:10px;">
+                        Location/Link: <strong><?= htmlspecialchars($next['location_or_link']) ?></strong>
+                    </div>
+                <?php else: ?>
+                    <p style="font-size:13px; color:#7d6b85;">No upcoming consultations scheduled.</p>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

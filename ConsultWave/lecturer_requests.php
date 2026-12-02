@@ -1,0 +1,161 @@
+<?php
+include 'db.php';
+if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'lecturer') {
+    header("Location: login.php"); exit();
+}
+$uid = $_SESSION['user_id'];
+
+// Approve or Reject Request (handles Pending AND Rescheduled)
+if (isset($_GET['action']) && isset($_GET['id'])) {
+    $bid = intval($_GET['id']);
+    $action = $_GET['action'] == 'approve' ? 'Approved' : 'Rejected';
+    $conn->query("UPDATE bookings SET status='$action' WHERE id=$bid");
+    
+    if ($action == 'Rejected') {
+        $slot_row = $conn->query("SELECT slot_id FROM bookings WHERE id=$bid")->fetch_assoc();
+        if (!empty($slot_row['slot_id'])) {
+            $conn->query("UPDATE slots SET status='Open' WHERE id=" . $slot_row['slot_id']);
+        }
+    }
+    header("Location: lecturer_requests.php"); exit();
+}
+
+// Lecturer Reschedule (Only allowed if status == 'Approved')
+if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['lecturer_reschedule'])) {
+    $bid = intval($_POST['booking_id']);
+    $new_date = $_POST['new_date'];
+    $new_start = $_POST['new_start'];
+    $new_end = $_POST['new_end'];
+    $note = $conn->real_escape_string($_POST['reschedule_note']);
+
+    $check = $conn->query("SELECT * FROM bookings WHERE id=$bid AND status='Approved'");
+    if ($check->num_rows > 0) {
+        $row = $check->fetch_assoc();
+        if (!empty($row['slot_id'])) {
+            $conn->query("UPDATE slots SET status='Open' WHERE id=" . $row['slot_id']);
+        }
+        $conn->query("UPDATE bookings SET 
+            slot_id = NULL,
+            lecturer_id = $uid,
+            requested_date = '$new_date',
+            requested_start = '$new_start',
+            requested_end = '$new_end',
+            reschedule_note = 'Rescheduled by Lecturer: $note',
+            status = 'Rescheduled'
+            WHERE id = $bid");
+    }
+    header("Location: lecturer_requests.php"); exit();
+}
+
+$requests = $conn->query("SELECT b.*, 
+                          COALESCE(s.slot_date, b.requested_date) AS final_date,
+                          COALESCE(s.start_time, b.requested_start) AS final_start,
+                          COALESCE(s.end_time, b.requested_end) AS final_end,
+                          COALESCE(s.mode, b.requested_mode) AS final_mode,
+                          u.full_name as student_name, u.email as student_email 
+                          FROM bookings b 
+                          LEFT JOIN slots s ON b.slot_id = s.id 
+                          JOIN users u ON b.student_id = u.id 
+                          WHERE COALESCE(s.lecturer_id, b.lecturer_id) = $uid 
+                          ORDER BY b.id DESC");
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Consultation Requests - CONSULTWAVE</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script>
+        function toggleBox(id) {
+            var el = document.getElementById(id);
+            el.style.display = (el.style.display === 'none' || el.style.display === '') ? 'block' : 'none';
+        }
+    </script>
+</head>
+<body>
+<div class="dashboard-layout">
+    <div class="sidebar">
+        <div>
+            <div class="brand-logo">CONSULTWAVE <span>CONSULTATION SYSTEM</span></div>
+            <div class="nav-section-title">Workspace</div>
+            <div class="nav-links">
+                <a href="lecturer_dashboard.php">Overview</a>
+                <a href="manage_slots.php">Manage slots</a>
+                <a href="lecturer_requests.php" class="active">Requests</a>
+                <a href="upcoming.php">Upcoming</a>
+            </div>
+        </div>
+        <div class="user-profile-box">
+            <strong><?= htmlspecialchars($_SESSION['full_name']) ?></strong>
+            <span>Lecturer</span><br>
+            <a href="logout.php" class="logout-link">Log out</a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="top-header">
+            <div>
+                <div class="role-tag">Lecturer Workspace</div>
+                <h1>Student Consultation Requests</h1>
+            </div>
+        </div>
+
+        <?php while($r = $requests->fetch_assoc()): ?>
+        <div class="card" style="margin-bottom:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                <div>
+                    <h3 style="font-size:17px;">
+                        <?= htmlspecialchars($r['title']) ?>
+                        <?php if(is_null($r['slot_id']) && $r['status'] != 'Rescheduled'): ?>
+                            <span style="font-size:11px; background:#f3eff6; color:#694d75; padding:2px 8px; border-radius:4px; margin-left:6px;">Custom Request</span>
+                        <?php endif; ?>
+                    </h3>
+                    <small style="color:#7d6b85;">
+                        From: <strong><?= htmlspecialchars($r['student_name']) ?></strong> (<?= htmlspecialchars($r['student_email']) ?>) • 
+                        <?= date('D, d M Y', strtotime($r['final_date'])) ?> (<?= substr($r['final_start'],0,5) ?> - <?= substr($r['final_end'],0,5) ?>) • <?= $r['final_mode'] ?>
+                    </small>
+                    <p style="font-size:13px; margin-top:8px; color:#4f4657;"><?= htmlspecialchars($r['description']) ?></p>
+                    
+                    <?php if(!empty($r['reschedule_note'])): ?>
+                        <p style="font-size:12px; margin-top:6px; color:#3730a3; background:#eef2ff; padding:6px 10px; border-radius:6px;">
+                            <strong>Reschedule Note:</strong> <?= htmlspecialchars($r['reschedule_note']) ?>
+                        </p>
+                    <?php endif; ?>
+                </div>
+
+                <div style="text-align:right;">
+                    <span class="badge badge-<?= $r['status'] ?>"><?= $r['status'] ?></span><br><br>
+                    
+                    <!-- Approve/Reject works for both initial Pending requests and Rescheduled requests -->
+                    <?php if($r['status'] == 'Pending' || $r['status'] == 'Rescheduled'): ?>
+                        <a href="?action=approve&id=<?= $r['id'] ?>" class="btn-green" style="padding:6px 12px; font-size:12px;">Approve</a>
+                        <a href="?action=reject&id=<?= $r['id'] ?>" style="padding:6px 12px; font-size:12px; background:#fee2e2; color:#b91c1c; border-radius:6px; text-decoration:none; font-weight:600;">Reject</a>
+                    <?php endif; ?>
+
+                    <!-- CONSTRAINT: Reschedule ONLY allowed after booking is Approved -->
+                    <?php if($r['status'] == 'Approved'): ?>
+                        <button onclick="toggleBox('lec_resched_<?= $r['id'] ?>')" style="background:#e0e7ff; color:#3730a3; border:none; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer;">
+                            Reschedule
+                        </button>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <?php if($r['status'] == 'Approved'): ?>
+            <div id="lec_resched_<?= $r['id'] ?>" style="display:none; margin-top:16px; padding-top:16px; border-top:1px solid #ebe6f0;">
+                <form method="POST" style="display:grid; grid-template-columns: 1fr 1fr 1fr 1.5fr auto; gap:10px; align-items:end;">
+                    <input type="hidden" name="booking_id" value="<?= $r['id'] ?>">
+                    <div class="form-group" style="margin:0;"><label>New Date</label><input type="date" name="new_date" min="<?= date('Y-m-d') ?>" required></div>
+                    <div class="form-group" style="margin:0;"><label>New Start</label><input type="time" name="new_start" required></div>
+                    <div class="form-group" style="margin:0;"><label>New End</label><input type="time" name="new_end" required></div>
+                    <div class="form-group" style="margin:0;"><label>Reason</label><input type="text" name="reschedule_note" placeholder="e.g., Faculty meeting" required></div>
+                    <button type="submit" name="lecturer_reschedule" class="btn-plum" style="margin:0; padding:10px 14px;">Save New Time</button>
+                </form>
+            </div>
+            <?php endif; ?>
+        </div>
+        <?php endwhile; ?>
+    </div>
+</div>
+</body>
+</html>

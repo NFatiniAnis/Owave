@@ -1,0 +1,138 @@
+<?php
+include 'db.php';
+if (!isset($_SESSION['user_id'])) {
+    header("Location: login.php"); exit();
+}
+
+$uid = $_SESSION['user_id'];
+$role = $_SESSION['role'];
+
+// Lecturer action: Mark consultation as Completed
+if ($role == 'lecturer' && isset($_GET['complete'])) {
+    $bid = intval($_GET['complete']);
+    $conn->query("UPDATE bookings SET status='Completed' WHERE id=$bid");
+    header("Location: upcoming.php"); exit();
+}
+
+// Fetch Upcoming Approved Consultations based on Role
+if ($role == 'student') {
+    $sql = "SELECT b.*, s.slot_date, s.start_time, s.end_time, s.mode, s.location_or_link, u.full_name as partner_name, u.email as partner_email
+            FROM bookings b
+            JOIN slots s ON b.slot_id = s.id
+            JOIN users u ON s.lecturer_id = u.id
+            WHERE b.student_id = $uid AND b.status = 'Approved' AND s.slot_date >= CURDATE()
+            ORDER BY s.slot_date ASC, s.start_time ASC";
+} else {
+    $sql = "SELECT b.*, s.slot_date, s.start_time, s.end_time, s.mode, s.location_or_link, u.full_name as partner_name, u.email as partner_email
+            FROM bookings b
+            JOIN slots s ON b.slot_id = s.id
+            JOIN users u ON b.student_id = u.id
+            WHERE s.lecturer_id = $uid AND b.status = 'Approved' AND s.slot_date >= CURDATE()
+            ORDER BY s.slot_date ASC, s.start_time ASC";
+}
+
+$upcoming = $conn->query($sql);
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Upcoming Consultations - CONSULTWAVE</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="dashboard-layout">
+    <!-- Dynamic Sidebar based on Role -->
+    <div class="sidebar">
+        <div>
+            <div class="brand-logo">CONSULTWAVE <span>CONSULTATION SYSTEM</span></div>
+            <div class="nav-section-title">Workspace</div>
+            <div class="nav-links">
+                <?php if ($role == 'student'): ?>
+                    <a href="student_dashboard.php">Overview</a>
+                    <a href="find_slot.php">Find a slot</a>
+                    <a href="my_requests.php">My requests</a>
+                    <a href="upcoming.php" class="active">Upcoming</a>
+                <?php else: ?>
+                    <a href="lecturer_dashboard.php">Overview</a>
+                    <a href="manage_slots.php">Manage slots</a>
+                    <a href="lecturer_requests.php">Requests</a>
+                    <a href="upcoming.php" class="active">Upcoming</a>
+                <?php endif; ?>
+            </div>
+        </div>
+        <div class="user-profile-box">
+            <strong><?= htmlspecialchars($_SESSION['full_name']) ?></strong>
+            <span><?= ucfirst($role) ?></span><br>
+            <a href="logout.php" class="logout-link">Log out</a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="top-header">
+            <div>
+                <div class="role-tag"><?= ucfirst($role) ?> Workspace</div>
+                <h1>Upcoming consultations</h1>
+            </div>
+            <?php if ($role == 'student'): ?>
+                <a href="find_slot.php" class="btn-green">+ Book another slot</a>
+            <?php else: ?>
+                <a href="manage_slots.php" class="btn-green">+ Create a slot</a>
+            <?php endif; ?>
+        </div>
+
+        <?php if ($upcoming->num_rows > 0): ?>
+            <div class="slot-grid">
+                <?php while($row = $upcoming->fetch_assoc()): ?>
+                <div class="card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                        <span style="font-size:12px; font-weight:600; color:#694d75; background:#f3eff6; padding:4px 10px; border-radius:6px;">
+                            <?= date('D, d M Y', strtotime($row['slot_date'])) ?> • <?= substr($row['start_time'], 0, 5) ?> - <?= substr($row['end_time'], 0, 5) ?>
+                        </span>
+                        <span class="badge badge-Approved">Confirmed</span>
+                    </div>
+
+                    <h3 style="font-size:18px; margin-bottom:6px;"><?= htmlspecialchars($row['title']) ?></h3>
+                    <p style="font-size:13px; color:#665d6e; margin-bottom:12px;">
+                        <?= $role == 'student' ? 'Lecturer:' : 'Student:' ?> 
+                        <strong><?= htmlspecialchars($row['partner_name']) ?></strong> (<?= htmlspecialchars($row['partner_email']) ?>)
+                    </p>
+
+                    <p style="font-size:13px; color:#4f4657; margin-bottom:14px; background:#faf9fb; padding:10px; border-radius:8px; border:1px solid #f0ecf5;">
+                        <?= htmlspecialchars($row['description']) ?>
+                    </p>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #f0ecf5; padding-top:12px; font-size:13px;">
+                        <div>
+                            <strong><?= $row['mode'] ?>:</strong>
+                            <?php if ($row['mode'] == 'Online' && filter_var($row['location_or_link'], FILTER_VALIDATE_URL)): ?>
+                                <a href="<?= htmlspecialchars($row['location_or_link']) ?>" target="_blank" style="color:#3a5a40; font-weight:600;">Join Meeting</a>
+                            <?php else: ?>
+                                <span style="color:#4f4657;"><?= htmlspecialchars($row['location_or_link']) ?></span>
+                            <?php endif; ?>
+                        </div>
+
+                        <?php if ($role == 'lecturer'): ?>
+                            <a href="?complete=<?= $row['id'] ?>" onclick="return confirm('Mark this consultation as completed?')" class="btn-plum" style="width:auto; margin:0; padding:6px 12px; font-size:12px; text-decoration:none;">
+                                Mark Completed
+                            </a>
+                        <?php endif; ?>
+                    </div>
+                </div>
+                <?php endwhile; ?>
+            </div>
+        <?php else: ?>
+            <div class="card" style="text-align:center; padding:48px 20px;">
+                <h3 style="margin-bottom:8px;">No upcoming consultations</h3>
+                <p style="font-size:14px; color:#7d6b85; margin-bottom:18px;">
+                    <?= $role == 'student' ? 'You do not have any approved consultations scheduled yet.' : 'You have no confirmed student sessions on your upcoming schedule.' ?>
+                </p>
+                <a href="<?= $role == 'student' ? 'find_slot.php' : 'lecturer_requests.php' ?>" class="btn-plum" style="display:inline-block; width:auto; padding:10px 20px; text-decoration:none;">
+                    <?= $role == 'student' ? 'Find a consultation slot' : 'Review pending requests' ?>
+                </a>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
+</body>
+</html>

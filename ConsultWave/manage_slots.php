@@ -1,0 +1,129 @@
+<?php
+include 'db.php';
+if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'lecturer') {
+    header("Location: login.php"); exit();
+}
+$uid = $_SESSION['user_id'];
+
+// Create Slot
+if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['create_slot'])) {
+    $date = $_POST['slot_date'];
+    $start = $_POST['start_time'];
+    $end = $_POST['end_time'];
+    $mode = $_POST['mode'];
+    $loc = $conn->real_escape_string($_POST['location_or_link']);
+    $conn->query("INSERT INTO slots (lecturer_id, slot_date, start_time, end_time, mode, location_or_link) VALUES ($uid, '$date', '$start', '$end', '$mode', '$loc')");
+}
+
+// Block Unavailable Date
+if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['block_date'])) {
+    $udate = $_POST['unavailable_date'];
+    $conn->query("INSERT INTO unavailable_dates (lecturer_id, unavailable_date) VALUES ($uid, '$udate')");
+}
+
+// Unblock Date or Delete Slot
+if (isset($_GET['unblock'])) {
+    $id = intval($_GET['unblock']);
+    $conn->query("DELETE FROM unavailable_dates WHERE id=$id AND lecturer_id=$uid");
+    header("Location: manage_slots.php"); exit();
+}
+if (isset($_GET['delete_slot'])) {
+    $id = intval($_GET['delete_slot']);
+    $conn->query("DELETE FROM slots WHERE id=$id AND lecturer_id=$uid");
+    header("Location: manage_slots.php"); exit();
+}
+
+$unavailable = $conn->query("SELECT * FROM unavailable_dates WHERE lecturer_id=$uid ORDER BY unavailable_date ASC");
+$slots = $conn->query("SELECT * FROM slots WHERE lecturer_id=$uid ORDER BY slot_date ASC, start_time ASC");
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Manage Slots - CONSULTWAVE</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="dashboard-layout">
+    <div class="sidebar">
+        <div>
+            <div class="brand-logo">CONSULTWAVE <span>CONSULTATION SYSTEM</span></div>
+            <div class="nav-section-title">Workspace</div>
+            <div class="nav-links">
+                <a href="lecturer_dashboard.php">Overview</a>
+                <a href="manage_slots.php" class="active">Manage slots</a>
+                <a href="lecturer_requests.php">Requests</a>
+                <a href="upcoming.php">Upcoming</a>
+            </div>
+        </div>
+        <div class="user-profile-box">
+            <strong><?= htmlspecialchars($_SESSION['full_name']) ?></strong>
+            <span>Lecturer</span><br>
+            <a href="logout.php" class="logout-link">Log out</a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="top-header">
+            <div>
+                <div class="role-tag">Lecturer Workspace</div>
+                <h1>Manage slots</h1>
+            </div>
+        </div>
+
+        <!-- Create New Slot Form -->
+        <div class="card" style="margin-bottom:20px;">
+            <h3 style="margin-bottom:14px;">+ Create a new consultation slot</h3>
+            <form method="POST" style="display:grid; grid-template-columns: repeat(5, 1fr) auto; gap:10px; align-items:end;">
+                <div class="form-group" style="margin:0;"><label>Date</label><input type="date" name="slot_date" required></div>
+                <div class="form-group" style="margin:0;"><label>Start Time</label><input type="time" name="start_time" required></div>
+                <div class="form-group" style="margin:0;"><label>End Time</label><input type="time" name="end_time" required></div>
+                <div class="form-group" style="margin:0;">
+                    <label>Mode</label>
+                    <select name="mode">
+                        <option value="Physical">Physical</option>
+                        <option value="Online">Online</option>
+                    </select>
+                </div>
+                <div class="form-group" style="margin:0;"><label>Room / Meeting Link</label><input type="text" name="location_or_link" placeholder="SOC Room 204 / Meet URL" required></div>
+                <button type="submit" name="create_slot" class="btn-green">Create Slot</button>
+            </form>
+        </div>
+
+        <!-- Unavailable Dates Section -->
+        <div class="card" style="margin-bottom:20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <h3>Unavailable dates</h3>
+                <form method="POST" style="display:flex; gap:8px;">
+                    <input type="date" name="unavailable_date" style="padding:6px 10px; border:1px solid #ddd; border-radius:6px;" required>
+                    <button type="submit" name="block_date" class="btn-plum" style="margin:0; padding:7px 14px;">Block date</button>
+                </form>
+            </div>
+            <?php while($u = $unavailable->fetch_assoc()): ?>
+                <div class="list-item">
+                    <span><?= date('D, d M Y', strtotime($u['unavailable_date'])) ?></span>
+                    <a href="?unblock=<?= $u['id'] ?>" style="font-size:12px; color:#694d75; text-decoration:none; border:1px solid #ddd; padding:4px 10px; border-radius:6px;">Unblock</a>
+                </div>
+            <?php endwhile; ?>
+        </div>
+
+        <!-- Existing Slots Grid -->
+        <div class="slot-grid">
+            <?php while($s = $slots->fetch_assoc()): ?>
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                    <strong><?= date('D, d M Y', strtotime($s['slot_date'])) ?></strong>
+                    <span class="badge badge-<?= $s['status'] ?>"><?= $s['status'] ?></span>
+                </div>
+                <p style="font-size:13px; color:#665d6e;"><?= substr($s['start_time'],0,5) ?> - <?= substr($s['end_time'],0,5) ?> • <?= $s['mode'] ?></p>
+                <p style="font-size:12px; color:#4f4657; margin-top:4px;"><?= htmlspecialchars($s['location_or_link']) ?></p>
+                <div style="margin-top:14px; text-align:right;">
+                    <a href="?delete_slot=<?= $s['id'] ?>" onclick="return confirm('Delete this slot?')" style="font-size:12px; color:#b91c1c; text-decoration:none;">Delete</a>
+                </div>
+            </div>
+            <?php endwhile; ?>
+        </div>
+    </div>
+</div>
+</body>
+</html>
