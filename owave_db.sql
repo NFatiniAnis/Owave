@@ -3,9 +3,9 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 04, 2026 at 10:29 AM
+-- Generation Time: Dec 07, 2026 at 05:52 AM
 -- Server version: 10.11.16-MariaDB
--- PHP Version: 8.3.36
+-- PHP Version: 8.5.12
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -49,7 +49,31 @@ CREATE TABLE `bookings` (
 
 INSERT INTO `bookings` (`id`, `slot_id`, `student_id`, `lecturer_id`, `title`, `description`, `status`, `created_at`, `requested_date`, `requested_start`, `requested_end`, `requested_mode`, `reschedule_note`) VALUES
 (1, 1, 309737, NULL, 'FYP', 'haha', 'Approved', '2026-12-01 06:06:23', NULL, NULL, NULL, 'Physical', NULL),
-(2, NULL, 309737, 309738, 'SAD', 'DISCUSSION', 'Pending', '2026-12-02 07:13:14', '2026-12-08', '11:00:00', '14:00:00', 'Physical', NULL);
+(2, NULL, 309737, 309738, 'SAD', 'DISCUSSION', 'Pending', '2026-12-02 07:13:14', '2026-12-08', '11:00:00', '14:00:00', 'Physical', NULL),
+(3, 2, 309743, NULL, 'Test Notification', 'Testing', 'Pending', '2026-12-07 04:25:43', NULL, NULL, NULL, 'Physical', NULL);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `notifications`
+--
+
+CREATE TABLE `notifications` (
+  `id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `booking_id` int(11) DEFAULT NULL,
+  `message` varchar(500) NOT NULL,
+  `is_read` tinyint(1) NOT NULL DEFAULT 0,
+  `email_sent` tinyint(1) NOT NULL DEFAULT 0,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `notifications`
+--
+
+INSERT INTO `notifications` (`id`, `user_id`, `booking_id`, `message`, `is_read`, `email_sent`, `created_at`) VALUES
+(1, 309742, 3, 'Rauda requested a consultation on Tue, 15 Dec 2026, 16:24-18:24. Topic: Test Notification. Please approve or reject it.', 0, 1, '2026-12-07 04:25:43');
 
 -- --------------------------------------------------------
 
@@ -73,7 +97,8 @@ CREATE TABLE `slots` (
 --
 
 INSERT INTO `slots` (`id`, `lecturer_id`, `slot_date`, `start_time`, `end_time`, `mode`, `location_or_link`, `status`) VALUES
-(1, 309738, '2026-12-02', '12:00:00', '14:30:00', 'Physical', 'SOC Room 24', 'Booked');
+(1, 309738, '2026-12-02', '12:00:00', '14:30:00', 'Physical', 'SOC Room 24', 'Booked'),
+(2, 309742, '2026-12-15', '16:24:00', '18:24:00', 'Online', 'Tolong buat link meeting', 'Booked');
 
 -- --------------------------------------------------------
 
@@ -112,9 +137,10 @@ INSERT INTO `users` (`id`, `full_name`, `email`, `password`, `role`, `school`, `
 (309736, 'NUR SYUHADA', 'nursyuhada@gmail.com', '1234', 'lecturer', 'SOC', '2026-12-01 05:56:59'),
 (309737, 'fatini', 'nurfatinianis1@gmail.com', '$2y$10$cRvR2afxJoNQh12mRHUkGOmDj8QLcvY.pKPYd5aJbY7k40.yT0sMS', 'student', NULL, '2026-12-01 05:57:44'),
 (309738, 'syu', 'syuhada@gmail.com', '$2y$10$XXxu6j3e7Hed8oznx.T7guct9Bz2HWZzsbU7EGTCTmcBYYVROXBN.', 'lecturer', 'SOC', '2026-12-01 05:59:05'),
-(309739, 'Rauda', 'raudatushima_h@soc.uum.edu.uum', '$2y$10$QTNNzLiomGmHcuFO3iqcmeBB8DGvD0VV7GnWdXl8b2BD5E6I1R2BK', 'student', NULL, '2026-12-01 06:00:46'),
 (309740, 'Shahira Wahid', 'shahira@gmail.com', '$2y$10$M8HQ9Y5.jetjom8OyMFr..QY4wLG1goyWZKVqKOex9aPbPB654Ir2', 'lecturer', 'SOC', '2026-12-04 08:31:40'),
-(309741, 'Farah Athirah', 'frh@gmail.com', '$2y$10$OR4YYynEEMI5vEiIwTZ9.OqVY56ZLIMkWYei34iBwXpBYWEQvb6Hi', 'student', 'TISSA', '2026-12-04 08:34:02');
+(309741, 'Farah Athirah', 'frh@gmail.com', '$2y$10$OR4YYynEEMI5vEiIwTZ9.OqVY56ZLIMkWYei34iBwXpBYWEQvb6Hi', 'student', 'TISSA', '2026-12-04 08:34:02'),
+(309742, 'Shima', 'icelemonwithtea@gmail.com', '$2y$12$KX/mKOg952VRbbfziIhId.OPDZnepAaP2gErmmLbKZtPBcM1m94Cy', 'lecturer', 'SOC', '2026-12-07 04:24:01'),
+(309743, 'Rauda', 'rdtshm@gmail.com', '$2y$12$8JcM2KS14O2l6oTUlvHKaeE39dgL8AdCqaLf2rOYDYvdcS6fErI6K', 'student', 'SOC', '2026-12-07 04:24:28');
 
 --
 -- Indexes for dumped tables
@@ -128,6 +154,14 @@ ALTER TABLE `bookings`
   ADD KEY `slot_id` (`slot_id`),
   ADD KEY `student_id` (`student_id`),
   ADD KEY `fk_booking_lecturer` (`lecturer_id`);
+
+--
+-- Indexes for table `notifications`
+--
+ALTER TABLE `notifications`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `user_id` (`user_id`),
+  ADD KEY `booking_id` (`booking_id`);
 
 --
 -- Indexes for table `slots`
@@ -158,13 +192,19 @@ ALTER TABLE `users`
 -- AUTO_INCREMENT for table `bookings`
 --
 ALTER TABLE `bookings`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+
+--
+-- AUTO_INCREMENT for table `notifications`
+--
+ALTER TABLE `notifications`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT for table `slots`
 --
 ALTER TABLE `slots`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `unavailable_dates`
@@ -176,7 +216,7 @@ ALTER TABLE `unavailable_dates`
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=309742;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=309744;
 
 --
 -- Constraints for dumped tables
@@ -189,6 +229,13 @@ ALTER TABLE `bookings`
   ADD CONSTRAINT `bookings_ibfk_1` FOREIGN KEY (`slot_id`) REFERENCES `slots` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `bookings_ibfk_2` FOREIGN KEY (`student_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_booking_lecturer` FOREIGN KEY (`lecturer_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `notifications`
+--
+ALTER TABLE `notifications`
+  ADD CONSTRAINT `notifications_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `notifications_ibfk_2` FOREIGN KEY (`booking_id`) REFERENCES `bookings` (`id`) ON DELETE SET NULL;
 
 --
 -- Constraints for table `slots`
