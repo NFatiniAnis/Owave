@@ -1,5 +1,6 @@
 <?php
 include 'db.php';
+require_once 'notification.php';
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'lecturer') {
     header("Location: login.php"); exit();
 }
@@ -17,6 +18,7 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
             $conn->query("UPDATE slots SET status='Open' WHERE id=" . $slot_row['slot_id']);
         }
     }
+    notifyBookingEvent($conn, $bid, $action == 'Approved' ? 'approved' : 'rejected');
     header("Location: lecturer_requests.php"); exit();
 }
 
@@ -43,6 +45,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['lecturer_reschedule'])
             reschedule_note = 'Rescheduled by Lecturer: $note',
             status = 'Rescheduled'
             WHERE id = $bid");
+            notifyBookingEvent($conn, $bid, 'rescheduled', 'lecturer');
     }
     header("Location: lecturer_requests.php"); exit();
 }

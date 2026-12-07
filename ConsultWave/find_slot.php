@@ -1,5 +1,6 @@
 <?php
 include 'db.php';
+require_once 'notification.php';
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'student') {
     header("Location: login.php"); exit();
 }
@@ -13,7 +14,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['book_slot'])) {
     $desc = $conn->real_escape_string($_POST['description']);
 
     $conn->query("INSERT INTO bookings (slot_id, student_id, title, description) VALUES ($slot_id, $uid, '$title', '$desc')");
+    $new_booking_id = $conn->insert_id;
     $conn->query("UPDATE slots SET status='Booked' WHERE id=$slot_id");
+    notifyBookingEvent($conn, $new_booking_id, 'created');
     $msg = "Consultation request submitted successfully!";
 }
 

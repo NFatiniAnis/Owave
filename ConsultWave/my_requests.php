@@ -1,5 +1,6 @@
 <?php
 include 'db.php';
+require_once 'notification.php';
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'student') {
     header("Location: login.php"); exit();
 }
@@ -19,6 +20,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['custom_request'])) {
     $sql = "INSERT INTO bookings (slot_id, student_id, lecturer_id, title, description, requested_date, requested_start, requested_end, requested_mode, status) 
             VALUES (NULL, $uid, $lecturer_id, '$title', '$desc', '$r_date', '$r_start', '$r_end', '$r_mode', 'Pending')";
     if ($conn->query($sql)) {
+        notifyBookingEvent($conn, $conn->insert_id, 'created');
         $msg = "Custom consultation request sent to lecturer!";
     }
 }
@@ -48,6 +50,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['reschedule_booking']))
             reschedule_note = '$note',
             status = 'Rescheduled'
             WHERE id = $bid");
+        notifyBookingEvent($conn, $bid, 'rescheduled', 'student');
         $msg = "Consultation rescheduled! Waiting for lecturer confirmation.";
     }
 }
@@ -58,6 +61,7 @@ if (isset($_GET['cancel'])) {
     $slot_row = $conn->query("SELECT slot_id FROM bookings WHERE id=$bid AND student_id=$uid")->fetch_assoc();
     if ($slot_row) {
         $conn->query("UPDATE bookings SET status='Cancelled' WHERE id=$bid");
+        notifyBookingEvent($conn, $bid, 'cancelled', 'student');
         if (!empty($slot_row['slot_id'])) {
             $conn->query("UPDATE slots SET status='Open' WHERE id=" . $slot_row['slot_id']);
         }
