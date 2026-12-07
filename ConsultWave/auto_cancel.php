@@ -1,17 +1,4 @@
 <?php
-/**
- * OWAVE - Auto-cancel Pending requests older than 3 days (SCB11) + notify (SCB13).
- *
- * Put this file in the same folder as db.php, then run it automatically:
- *   Windows/XAMPP: Task Scheduler -> Action "Start a program":
- *       Program:   C:\xampp\php\php.exe
- *       Arguments: C:\xampp\htdocs\owave\auto_cancel.php
- *       Trigger:   Daily, repeat every 1 hour
- *   For demo/testing: just open http://localhost/owave/auto_cancel.php in the browser.
- *
- * To test quickly, make a booking old:
- *   UPDATE bookings SET created_at = NOW() - INTERVAL 4 DAY WHERE id = 2;
- */
 
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/notification.php';
