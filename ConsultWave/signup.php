@@ -2,18 +2,24 @@
 include 'db.php';
 $msg = "";
 
+$schools = ['TISSA', 'SBM', 'SEFB', 'SOC', 'SMMTC', 'SQS', 'SAPSP', 'SoE', 'SOG', 'SOIS'];
+
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $full_name = $conn->real_escape_string($_POST['full_name']);
     $email = $conn->real_escape_string($_POST['email']);
     $password = $_POST['password'];
     $confirm = $_POST['confirm_password'];
     $role = $_POST['role'];
+    $school_raw = isset($_POST['school']) ? $_POST['school'] : '';
+    $school = in_array($school_raw, $schools, true) ? $conn->real_escape_string($school_raw) : '';
 
     if ($password !== $confirm) {
         $msg = "Passwords do not match!";
+    } elseif ($school === '') {
+        $msg = "Please select a school.";
     } else {
         $hashed = password_hash($password, PASSWORD_DEFAULT);
-        $sql = "INSERT INTO users (full_name, email, password, role) VALUES ('$full_name', '$email', '$hashed', '$role')";
+        $sql = "INSERT INTO users (full_name, email, password, role, school) VALUES ('$full_name', '$email', '$hashed', '$role', '$school')";
         if ($conn->query($sql)) {
             header("Location: login.php");
             exit();
@@ -62,6 +68,15 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 <div class="form-group">
                     <label>Confirm password</label>
                     <input type="password" name="confirm_password" placeholder="Confirm your password" required>
+                </div>
+                <div class="form-group">
+                    <label>School</label>
+                    <select name="school" required style="width:100%; padding:10px; border:1px solid #d8d0e0; border-radius:8px; background:#fff;">
+                        <option value="">Select your school</option>
+                        <?php foreach ($schools as $sc): ?>
+                            <option value="<?= htmlspecialchars($sc) ?>"><?= htmlspecialchars($sc) ?></option>
+                        <?php endforeach; ?>
+                    </select>
                 </div>
                 <label style="font-size:12px; font-weight:600; display:block; margin-bottom:6px;">I am a</label>
                 <div class="role-selector">

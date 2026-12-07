@@ -7,6 +7,8 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'student') {
 $uid = $_SESSION['user_id'];
 $msg = "";
 
+$schools = ['TISSA', 'SBM', 'SEFB', 'SOC', 'SMMTC', 'SQS', 'SAPSP', 'SoE', 'SOG', 'SOIS'];
+
 // Handle Booking Submission
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['book_slot'])) {
     $slot_id = intval($_POST['slot_id']);
@@ -22,11 +24,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['book_slot'])) {
 
 // Filters
 $search = isset($_GET['lecturer']) ? $conn->real_escape_string($_GET['lecturer']) : '';
+$school_raw = isset($_GET['school']) ? $_GET['school'] : '';
+$school = in_array($school_raw, $schools, true) ? $conn->real_escape_string($school_raw) : '';
 $date = isset($_GET['date']) ? $conn->real_escape_string($_GET['date']) : '';
 $mode = isset($_GET['mode']) ? $conn->real_escape_string($_GET['mode']) : '';
 
-$query = "SELECT s.*, u.full_name as lecturer_name FROM slots s JOIN users u ON s.lecturer_id=u.id WHERE s.status='Open' AND s.slot_date >= CURDATE()";
+$query = "SELECT s.*, u.full_name as lecturer_name, u.school as lecturer_school FROM slots s JOIN users u ON s.lecturer_id=u.id WHERE s.status='Open' AND s.slot_date >= CURDATE()";
 if ($search) $query .= " AND u.full_name LIKE '%$search%'";
+if ($school) $query .= " AND u.school = '$school'";
 if ($date) $query .= " AND s.slot_date = '$date'";
 if ($mode) $query .= " AND s.mode = '$mode'";
 $slots = $conn->query($query);
@@ -69,10 +74,21 @@ $slots = $conn->query($query);
         <?php if ($msg) echo "<div class='alert'>$msg</div>"; ?>
 
         <div class="card">
-            <form method="GET" style="display:grid; grid-template-columns: 1fr 1fr 1fr auto; gap:12px; align-items:end;">
+            <form method="GET" style="display:grid; grid-template-columns: repeat(4, 1fr) auto; gap:12px; align-items:end;">
                 <div class="form-group" style="margin:0;">
                     <label>Search lecturer</label>
                     <input type="text" name="lecturer" placeholder="Lecturer name" value="<?= htmlspecialchars($search) ?>">
+                </div>
+                <div class="form-group" style="margin:0;">
+                    <label>School</label>
+                    <select name="school">
+                        <option value="">All schools</option>
+                        <?php foreach ($schools as $sc): ?>
+                            <option value="<?= htmlspecialchars($sc) ?>" <?= $school === $sc ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($sc) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
                 </div>
                 <div class="form-group" style="margin:0;">
                     <label>Date</label>
@@ -95,7 +111,10 @@ $slots = $conn->query($query);
             <div class="card">
                 <div style="display:flex; justify-content:space-between; align-items:start; margin-bottom:12px;">
                     <div>
-                        <strong><?= htmlspecialchars($s['lecturer_name']) ?></strong><br>
+                        <strong><?= htmlspecialchars($s['lecturer_name']) ?></strong>
+                        <?php if (!empty($s['lecturer_school'])): ?>
+                            <span style="color:#7d6b85; font-size:12px;">• <?= htmlspecialchars($s['lecturer_school']) ?></span>
+                        <?php endif; ?><br>
                         <small style="color:#7d6b85;"><?= date('D, d M Y', strtotime($s['slot_date'])) ?></small>
                     </div>
                     <span class="badge badge-Open">Open</span>
@@ -116,6 +135,11 @@ $slots = $conn->query($query);
                 </form>
             </div>
             <?php endwhile; ?>
+        </div>
+    </div>
+</div>
+</body>
+</html>
         </div>
     </div>
 </div>

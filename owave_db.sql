@@ -1,11 +1,11 @@
 -- phpMyAdmin SQL Dump
--- version 5.2.0
+-- version 5.2.3
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 02, 2026 at 08:20 AM
--- Server version: 10.4.27-MariaDB
--- PHP Version: 8.0.25
+-- Generation Time: Dec 04, 2026 at 10:29 AM
+-- Server version: 10.11.16-MariaDB
+-- PHP Version: 8.3.36
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -99,6 +99,7 @@ CREATE TABLE `users` (
   `email` varchar(100) NOT NULL,
   `password` varchar(255) NOT NULL,
   `role` enum('student','lecturer') NOT NULL,
+  `school` enum('TISSA','SBM','SEFB','SOC','SMMTC','SQS','SAPSP','SoE','SOG','SOIS') DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -106,12 +107,14 @@ CREATE TABLE `users` (
 -- Dumping data for table `users`
 --
 
-INSERT INTO `users` (`id`, `full_name`, `email`, `password`, `role`, `created_at`) VALUES
-(309657, 'NUR FATINI ANIS', 'nurfatinianis@gmail.com', '1234', 'student', '2026-12-01 05:56:14'),
-(309736, 'NUR SYUHADA', 'nursyuhada@gmail.com', '1234', 'lecturer', '2026-12-01 05:56:59'),
-(309737, 'fatini', 'nurfatinianis1@gmail.com', '$2y$10$cRvR2afxJoNQh12mRHUkGOmDj8QLcvY.pKPYd5aJbY7k40.yT0sMS', 'student', '2026-12-01 05:57:44'),
-(309738, 'syu', 'syuhada@gmail.com', '$2y$10$XXxu6j3e7Hed8oznx.T7guct9Bz2HWZzsbU7EGTCTmcBYYVROXBN.', 'lecturer', '2026-12-01 05:59:05'),
-(309739, 'Rauda', 'raudatushima_h@soc.uum.edu.uum', '$2y$10$QTNNzLiomGmHcuFO3iqcmeBB8DGvD0VV7GnWdXl8b2BD5E6I1R2BK', 'student', '2026-12-01 06:00:46');
+INSERT INTO `users` (`id`, `full_name`, `email`, `password`, `role`, `school`, `created_at`) VALUES
+(309657, 'NUR FATINI ANIS', 'nurfatinianis@gmail.com', '1234', 'student', 'SOC', '2026-12-01 05:56:14'),
+(309736, 'NUR SYUHADA', 'nursyuhada@gmail.com', '1234', 'lecturer', 'SOC', '2026-12-01 05:56:59'),
+(309737, 'fatini', 'nurfatinianis1@gmail.com', '$2y$10$cRvR2afxJoNQh12mRHUkGOmDj8QLcvY.pKPYd5aJbY7k40.yT0sMS', 'student', NULL, '2026-12-01 05:57:44'),
+(309738, 'syu', 'syuhada@gmail.com', '$2y$10$XXxu6j3e7Hed8oznx.T7guct9Bz2HWZzsbU7EGTCTmcBYYVROXBN.', 'lecturer', 'SOC', '2026-12-01 05:59:05'),
+(309739, 'Rauda', 'raudatushima_h@soc.uum.edu.uum', '$2y$10$QTNNzLiomGmHcuFO3iqcmeBB8DGvD0VV7GnWdXl8b2BD5E6I1R2BK', 'student', NULL, '2026-12-01 06:00:46'),
+(309740, 'Shahira Wahid', 'shahira@gmail.com', '$2y$10$M8HQ9Y5.jetjom8OyMFr..QY4wLG1goyWZKVqKOex9aPbPB654Ir2', 'lecturer', 'SOC', '2026-12-04 08:31:40'),
+(309741, 'Farah Athirah', 'frh@gmail.com', '$2y$10$OR4YYynEEMI5vEiIwTZ9.OqVY56ZLIMkWYei34iBwXpBYWEQvb6Hi', 'student', 'TISSA', '2026-12-04 08:34:02');
 
 --
 -- Indexes for dumped tables
@@ -173,7 +176,7 @@ ALTER TABLE `unavailable_dates`
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=309740;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=309742;
 
 --
 -- Constraints for dumped tables
