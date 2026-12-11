@@ -15,3 +15,6 @@ A web-based Student Consultation Booking System developed to streamline academic
 - **Consultation Slot Management:** Lecturers can create slots specifying date, time, consultation type (`Face-to-Face` or `Online`), venue location, or meeting link.
 - **Smart Booking & Conflict Prevention:** Students can filter open slots and request consultations while the system automatically prevents double bookings.
 - **Full Status Lifecycle:** Tracks consultation states across `Pending`, `Approved`, `Rejected`, and `Completed`, with self-service cancellation for students.
+
+## Email Configuration
+To use custom SMTP credentials, create `ConsultWave/mail_config.php` with the constants defined in `ConsultWave/mail_config_example.php`. The application uses `mail_config.php` when present and otherwise falls back to the example configuration.

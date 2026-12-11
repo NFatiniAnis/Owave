@@ -8,7 +8,7 @@ require_once __DIR__ . '/phpmailer/src/PHPMailer.php';
 require_once __DIR__ . '/phpmailer/src/SMTP.php';
 
 // ---------- SMTP settings ----------
-require_once __DIR__ . '/mail_config_example.php';
+require_once __DIR__ . '/mail_config.php';
 
 // ---------- 1. Send email ----------
 function sendEmail(string $to, string $subject, string $body): bool
